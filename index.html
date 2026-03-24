@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartShop AI Support</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="chat-container">
+        <header class="chat-header">
+            <i class="fa-solid fa-bars-staggered" onclick="toggleHistory()"></i>
+            <span>SmartShop Support</span>
+            <i class="fa-solid fa-rotate-right" onclick="createNewChat()"></i>
+        </header>
+
+        <div class="history-overlay" id="history-overlay" onclick="closeHistoryOnBackground(event)">
+            <aside class="history-content">
+                <div class="history-top">
+                    <span>Recent Activity</span>
+                    <i class="fa-solid fa-xmark" onclick="toggleHistory()"></i>
+                </div>
+                <div id="history-list" class="history-list"></div>
+                <button class="new-chat-btn" onclick="clearHistory()">
+                    <i class="fa-solid fa-trash-can"></i> Clear History
+                </button>
+            </aside>
+        </div>
+
+        <main class="chat-window" id="chat-window"></main>
+
+        <div class="typing" id="typing-indicator" style="display: none;">
+            <span></span><span></span><span></span>
+        </div>
+
+        <footer class="input-area">
+            <input type="text" id="userInput" placeholder="Enter Order ID...">
+            <button id="sendBtn"><i class="fa-solid fa-paper-plane"></i></button>
+        </footer>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>
