@@ -18,7 +18,23 @@ let currentChatLog = [];
 let savedChats = JSON.parse(localStorage.getItem('smartshop_history')) || [];
 let isProcessing = false;
 
-window.onload = () => { renderHistory(); createNewChat(); };
+// --- CRITICAL CHANGE: AUTO-DETECT ORDER FROM URL ---
+window.onload = () => { 
+    renderHistory(); 
+    createNewChat(); 
+
+    // Check if the URL has ?orderid=SS-XXX
+    const urlParams = new URLSearchParams(window.location.search);
+    const preFilledId = urlParams.get('orderid');
+
+    if (preFilledId) {
+        setTimeout(() => {
+            addMessage("bot", `Hello! I've detected a request for Order <b>${preFilledId.toUpperCase()}</b>.`);
+            userIntent = "RETURN"; // Automatically set intent to Return
+            handleAction("CHECK", preFilledId.toUpperCase());
+        }, 1200); 
+    }
+};
 
 document.addEventListener('click', (e) => {
     if (e.target.id === 'sendBtn' || e.target.closest('#sendBtn')) { handleInput(); return; }
@@ -60,7 +76,7 @@ function handleAction(action, data) {
             // --- WRONG ID HANDLING ---
             if (!order) {
                 addMessage("bot", `
-                    <div class="error-msg" style="padding: 12px; border-radius: 12px;">
+                    <div class="error-msg" style="padding: 12px; border-radius: 12px; border: 1.5px solid #ff4d4d; background: #fff5f5; color: #cc0000;">
                         <i class="fa-solid fa-circle-exclamation"></i> <strong>Order Not Found</strong><br>
                         We couldn't find details for <b>${data}</b>. Please check your ID and try again.
                     </div>
@@ -70,8 +86,8 @@ function handleAction(action, data) {
             }
 
             currentOrderId = data; 
-            if (userIntent === "TRACKING") {
-                addMessage("bot", `**Status:** ${order.status}<br>Item: ${order.item}<br>${order.status === 'Delivered' ? 'Date: ' + order.date : 'ETA: March 28th'}`);
+            if (userIntent === "TRACKING" || userIntent === "") {
+                addMessage("bot", `📦 **Status:** ${order.status}<br>Item: ${order.item}<br>${order.status === 'Delivered' ? 'Date: ' + order.date : 'ETA: March 28th'}`);
                 askResolution();
             } 
             else if (userIntent === "RETURN") {
@@ -81,7 +97,7 @@ function handleAction(action, data) {
                 else if (!order.returnable) { addMessage("bot", "Non-returnable item."); askResolution(); }
                 else if (diff > RETURN_WINDOW_DAYS) { addMessage("bot", `Window expired ${diff} days ago.`); askResolution(); }
                 else {
-                    addMessage("bot", "Select reason for return:");
+                    addMessage("bot", "Found your order! Select reason for return:");
                     renderQuickReplies([{label: "Wrong Item", action: "REASON", val: "Wrong"}, {label: "Defective", action: "REASON", val: "Defect"}]);
                 }
             }
@@ -116,8 +132,8 @@ function handleAction(action, data) {
             <div style="text-align: left;">
                 <p>We apologize for the inconvenience 😔</p>
                 <div style="background: #f8f9fa; border-left: 4px solid #ff006e; padding: 10px; border-radius: 8px; margin-top:10px;">
-                    <strong>Email :</strong><br>
-                    <span style="color: #ff006e;">support@smartshop.com</span><br>
+                    <strong>Email:</strong><br>
+                    <span style="color: #ff006e;">support@smartshop.com</span><br><br>
                     <strong>Helpline:</strong><br>
                     <span>1800-SMART-SHOP</span>
                 </div>
@@ -134,8 +150,7 @@ function handleInput() {
     if (!val) return;
     addMessage("user", val);
     input.value = "";
-    if (db[val]) handleAction("CHECK", val);
-    else if (val.startsWith("SS-")) handleAction("CHECK", val);
+    if (db[val] || val.startsWith("SS-")) handleAction("CHECK", val);
     else if (userIntent === "") addMessage("bot", "Please select a service first.");
 }
 
@@ -174,7 +189,7 @@ function createNewChat() {
         {label: "FAQs", action: "MENU", val: "FAQ"}
     ]);
     const overlay = document.getElementById('history-overlay');
-    if(overlay.classList.contains('active')) toggleHistory();
+    if(overlay && overlay.classList.contains('active')) toggleHistory();
 }
 
 function autoSaveChat() {
@@ -191,6 +206,7 @@ function autoSaveChat() {
 
 function renderHistory() {
     const list = document.getElementById('history-list');
+    if(!list) return;
     list.innerHTML = savedChats.length > 0 ? savedChats.map(c => `
         <div class="history-item" onclick="viewSavedChat(${c.id})">
             <i class="fa-regular fa-clock"></i> ${c.title}
